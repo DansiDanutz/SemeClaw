@@ -957,7 +957,6 @@ async def api_stats():
 import hashlib as _hash_ing
 import hmac as _hmac_ing
 import re as _re_ing
-import time as _time_ing
 import uuid as _uuid_ing
 
 
@@ -1015,6 +1014,8 @@ def _save_webhooks(hooks: list[dict]) -> None:
     temporary.replace(WEBHOOKS_FILE)
     WEBHOOKS_FILE.chmod(0o600)
 
+
+# Routes (/api/events, /api/webhooks*) — MOVED to routes/webhooks.py (slice 10).
 
 # In-process event bus — SSE subscribers receive every lifecycle event
 _SSE_SUBSCRIBERS: set[asyncio.Queue] = set()
@@ -1083,117 +1084,11 @@ async def _dispatch_webhook(event: str, payload: dict) -> None:
         logger.info("v1 webhook bridge skipped (%s)", exc)
 
 
-@app.get("/api/events")
-async def api_events(tenant: str | None = None, events: str | None = None):
-    """Server-Sent Events stream of lifecycle events.
-
-    Query params:
-        tenant=<id>      only forward events for this tenant
-        events=a,b,c     filter to these event names (comma-sep)
-
-    Usage (browser):
-        const es = new EventSource('/api/events');
-        es.addEventListener('meeting.finalized', e => console.log(JSON.parse(e.data)));
-
-    Usage (server/Python):
-        httpx.stream('GET', url) then iter_lines() — parse SSE frames manually.
-    """
-    from fastapi.responses import StreamingResponse
-
-    wanted_events = set()
-    if events:
-        wanted_events = {e.strip() for e in events.split(",") if e.strip()}
-
-    q: asyncio.Queue = asyncio.Queue(maxsize=64)
-    _SSE_SUBSCRIBERS.add(q)
-
-    async def _stream():
-        # Initial hello
-        hello = {
-            "event": "connected",
-            "ts": datetime.now(timezone.utc).isoformat(),
-            "agent_version": APP_VERSION,
-            "data": {"subscribers": len(_SSE_SUBSCRIBERS)},
-        }
-        yield f"event: connected\ndata: {json.dumps(hello)}\n\n"
-        try:
-            while True:
-                try:
-                    body = await asyncio.wait_for(q.get(), timeout=20.0)
-                except asyncio.TimeoutError:
-                    # Keepalive comment — stops intermediaries from closing the stream
-                    yield ": keepalive\n\n"
-                    continue
-                ev = body.get("event", "message")
-                if wanted_events and ev not in wanted_events:
-                    continue
-                if tenant and body.get("tenant_id") != tenant:
-                    continue
-                yield f"event: {ev}\ndata: {json.dumps(body)}\n\n"
-        finally:
-            _SSE_SUBSCRIBERS.discard(q)
-
-    return StreamingResponse(
-        _stream(),
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache, no-transform",
-            "X-Accel-Buffering": "no",  # disable nginx buffering
-            "Connection": "keep-alive",
-        },
-    )
-
-
-@app.post("/api/webhooks")
-async def api_webhooks_register(request: Request):
-    """Register a webhook URL for lifecycle events.
-    Body: {url, events: ["meeting.finalized", ...], secret?}"""
-    data = await request.json()
-    url = (data.get("url") or "").strip()
-    try:
-        from war_room.security.outbound import validate_public_https_url
-
-        url = await validate_public_https_url(url)
-    except ValueError as exc:
-        return JSONResponse({"error": str(exc)}, status_code=400)
-    events = data.get("events") or ["*"]
-    secret = data.get("secret") or ""
-    hooks = _load_webhooks()
-    hook_id = str(_uuid_ing.uuid4())[:8]
-    hooks.append(
-        {
-            "id": hook_id,
-            "url": url,
-            "events": events,
-            "secret": secret,
-            "created": datetime.now(timezone.utc).isoformat(),
-        }
-    )
-    _save_webhooks(hooks)
-    return JSONResponse({"ok": True, "id": hook_id, "url": url, "events": events})
-
-
-@app.get("/api/webhooks")
-async def api_webhooks_list():
-    hooks = _load_webhooks()
-    # Redact secrets
-    return JSONResponse([{**h, "secret": "***" if h.get("secret") else ""} for h in hooks])
-
-
-@app.delete("/api/webhooks/{hook_id}")
-async def api_webhooks_delete(hook_id: str):
-    hooks = _load_webhooks()
-    before = len(hooks)
-    hooks = [h for h in hooks if h.get("id") != hook_id]
-    if len(hooks) == before:
-        return JSONResponse({"error": "not found"}, status_code=404)
-    _save_webhooks(hooks)
-    return JSONResponse({"ok": True, "deleted": hook_id})
-
-
 # ---------------------------------------------------------------------------
 # Share links — public playback URLs without bearer auth
 # ---------------------------------------------------------------------------
+
+# Routes (/api/meetings/{name}/share, /share/{token}) — MOVED to routes/webhooks.py (slice 10).
 
 SHARES_FILE = WAR_ROOM_DIR / "shares.json"
 SHARE_TTL_DAYS = 30
@@ -1210,42 +1105,6 @@ def _load_shares() -> dict:
 
 def _save_shares(shares: dict) -> None:
     SHARES_FILE.write_text(json.dumps(shares, indent=2))
-
-
-@app.post("/api/meetings/{name}/share")
-async def api_meeting_share(name: str):
-    """Create a share token for a meeting. Returns public URL good for SHARE_TTL_DAYS days."""
-    safe = Path(name).name
-    if not _find_report(safe):
-        return JSONResponse({"error": "report not found"}, status_code=404)
-    token = _uuid_ing.uuid4().hex[:16]
-    expires = int(_time_ing.time()) + SHARE_TTL_DAYS * 86400
-    shares = _load_shares()
-    shares[token] = {"name": safe, "expires": expires, "created": datetime.now(timezone.utc).isoformat()}
-    _save_shares(shares)
-    return JSONResponse(
-        {
-            "ok": True,
-            "token": token,
-            "url": f"{SEMECLAW_PUBLIC_URL}/share/{token}",
-            "expires_at": datetime.fromtimestamp(expires, timezone.utc).isoformat(),
-        }
-    )
-
-
-@app.get("/share/{token}")
-async def share_page(token: str):
-    """Public landing page for a shared meeting — serves the embed UI without auth."""
-    from fastapi.responses import FileResponse
-
-    shares = _load_shares()
-    s = shares.get(token)
-    if not s or s.get("expires", 0) < _time_ing.time():
-        return JSONResponse({"error": "share link invalid or expired"}, status_code=410)
-    index = Path(__file__).parent / "index.html"
-    return FileResponse(
-        index, media_type="text/html", headers={"X-SemeClaw-Share": token, "X-SemeClaw-Meeting": s["name"]}
-    )
 
 
 # ---------------------------------------------------------------------------

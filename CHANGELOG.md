@@ -6,6 +6,12 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Changed
 
+- Moved the webhook, live-event and share-link routes (`/api/events`,
+  `/api/webhooks`, `DELETE /api/webhooks/{id}`, `/api/meetings/{name}/share`,
+  `/share/{token}`) into `war_room/dashboard/routes/webhooks.py` (server.py
+  breakup slice 10), with a new test that locks their behaviour. The stores and
+  `_dispatch_webhook` stay in server.py. server.py at 2,841 lines (from 6,096
+  at the start of the breakup); no route paths or behavior changed.
 - Moved the Paperclip adapter routes (`/api/paperclip/agent-card`, `trigger`,
   `agents`, `agent/{id}`) into `war_room/dashboard/routes/paperclip.py`
   (server.py breakup slice 9), with a new test that locks their behaviour.
