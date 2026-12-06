@@ -28,7 +28,6 @@ import json
 import logging
 import os
 import re
-import subprocess
 import sys
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -415,6 +414,7 @@ try:
     from war_room.dashboard.routes import meeting_media as meeting_media_routes
     from war_room.dashboard.routes import meeting_qa as meeting_qa_routes
     from war_room.dashboard.routes import meeting_templates as meeting_templates_routes
+    from war_room.dashboard.routes import runs as runs_routes
     from war_room.dashboard.routes import skills as skills_routes
     from war_room.dashboard.routes import task_meetings as task_meetings_routes
     from war_room.dashboard.routes import tasks as tasks_routes
@@ -446,6 +446,7 @@ try:
     app.include_router(transcripts_routes.router)
     app.include_router(builds_routes.router)
     app.include_router(skills_routes.router)
+    app.include_router(runs_routes.router)
     app.include_router(fleet_routes.router)
     app.include_router(assistant_routes.router)
 except Exception as e:
@@ -1504,18 +1505,7 @@ from war_room.dashboard.routes.meeting_media import (  # noqa: E402, F401
     _synthesize_segment,
 )
 
-
-@app.get("/api/logs")
-async def api_logs():
-    entries = []
-    for log_file in sorted(LOGS_DIR.glob("run-*.jsonl"), reverse=True)[:3]:
-        for line in log_file.read_text(encoding="utf-8").splitlines():
-            try:
-                entries.append(json.loads(line))
-            except Exception:
-                pass
-    entries.sort(key=lambda x: x.get("completed", ""), reverse=True)
-    return JSONResponse(entries[:50])
+# /api/logs — MOVED to routes/runs.py (slice 17).
 
 
 # ---------------------------------------------------------------------------
@@ -1632,124 +1622,7 @@ def _skill_for_speaker(speaker: str) -> dict | None:
 # Live meeting routes (inject) — MOVED to routes/meeting_live.py (slice 7).
 
 
-@app.get("/api/demo/tasks")
-async def api_demo_tasks():
-    """Return the pre-built demo tasks (only populated in DEMO_MODE)."""
-    if not _DEMO_AGENTS:
-        return JSONResponse({"tasks": [], "demo": False})
-    from demo.loader import DEMO_TASKS
-
-    return JSONResponse({"tasks": DEMO_TASKS, "demo": True})
-
-
-@app.post("/api/run")
-async def api_run(request: Request):
-    data = await request.json()
-    task = data.get("task", "").strip()
-    if not task:
-        return JSONResponse({"error": "task required"}, status_code=400)
-
-    VALID_AGENTS = {"research", "strategist", "architect", "coder", "writer", "narrator", "david"}
-    agents = [a for a in (data.get("agents") or []) if a in VALID_AGENTS]
-    if not agents:
-        agents = list(VALID_AGENTS - {"narrator", "david"})  # sensible default
-    project = re.sub(r"[^\w\-]", "", (data.get("project") or "default"))[:80]
-
-    # Broadcast that a task is starting
-    await manager.broadcast(
-        {
-            "type": "task_started",
-            "task": task,
-            "agents": agents,
-            "project": project,
-        }
-    )
-
-    # Run war_room.py as a subprocess so it doesn't block
-    war_room_script = WAR_ROOM_DIR / "war_room.py"
-    cmd = [
-        sys.executable,
-        str(war_room_script),
-        "run",
-        task,
-        f"--agents={','.join(agents)}",
-        f"--project={project}",
-    ]
-    try:
-        proc = subprocess.Popen(
-            cmd,
-            cwd=str(ROOT),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-        )
-        # Monitor the subprocess and broadcast completion
-        asyncio.create_task(_monitor_subprocess(proc, task))
-        return JSONResponse({"status": "started", "pid": proc.pid, "task": task})
-    except Exception as e:
-        return JSONResponse({"error": str(e)}, status_code=500)
-
-
-async def _monitor_subprocess(proc: subprocess.Popen, task: str):
-    """Monitor a background war_room process and broadcast when it completes."""
-    stdout, _ = proc.communicate()
-    await manager.broadcast(
-        {
-            "type": "task_completed",
-            "task": task,
-            "exit_code": proc.returncode,
-            "output": stdout[-1000:] if stdout else "",
-        }
-    )
-    # Trigger a state refresh broadcast
-    if STATE_FILE.exists():
-        await manager.broadcast(
-            {
-                "type": "state_update",
-                "state": json.loads(STATE_FILE.read_text()),
-            }
-        )
-    # Auto-generate meeting script in the background so it is ready immediately
-    asyncio.create_task(_auto_generate_meeting_for_task(task))
-
-
-async def _auto_generate_meeting_for_task(task: str):
-    """Auto-generate meeting script after pipeline completes. Stored in task_meetings index."""
-    await asyncio.sleep(2)  # let report file settle
-    try:
-        from war_room.dashboard.meeting_skill import build_script
-
-        # Find the newest report matching this task
-        reports = sorted(RESEARCH_DIR.glob("*.md"), key=lambda f: f.stat().st_mtime, reverse=True)
-        report = next(
-            (r for r in reports if task[:30].lower().replace(" ", "-") in r.name.lower()),
-            reports[0] if reports else None,
-        )
-        if not report:
-            return
-
-        content = report.read_text(encoding="utf-8")
-        run_id = _lookup_run_id_for_task(task) or report.stem[:8]
-
-        # Build meeting script
-        script_obj = build_script(report_content=content, task=task, meeting_id=run_id)
-        script = script_obj.to_dict()
-
-        # Store in task_meetings index
-        _store_task_meeting(task, run_id, report.name, script)
-
-        # Broadcast that meeting is ready for this task
-        await manager.broadcast(
-            {
-                "type": "meeting_ready",
-                "task": task,
-                "run_id": run_id,
-                "report_name": report.name,
-                "segment_count": len(script.get("segments", [])),
-            }
-        )
-    except Exception as e:
-        logger.error("_auto_generate_meeting_for_task error: %s", e)
+# Pipeline runs (/api/demo/tasks, /api/run, _monitor_subprocess, _auto_generate_meeting_for_task) — MOVED to routes/runs.py (slice 17).
 
 
 # Paperclip adapter routes — MOVED to routes/paperclip.py (slice 9).

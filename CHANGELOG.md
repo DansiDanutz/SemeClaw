@@ -6,6 +6,11 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Changed
 
+- Moved the pipeline-run routes (`/api/run`, `/api/demo/tasks`, `/api/logs`)
+  and their background helpers into `war_room/dashboard/routes/runs.py`
+  (server.py breakup slice 17), with a new test that locks their behaviour
+  (no real pipeline is started). server.py at 1,887 lines (from 6,096 at the
+  start of the breakup); no route paths or behavior changed.
 - Moved the Telegram alert routes (`/api/alert-dan`, `/api/morning-brief`) and
   `_get_tg_creds` into the existing, previously empty
   `war_room/dashboard/routes/alerts.py` (server.py breakup slice 16), with a
