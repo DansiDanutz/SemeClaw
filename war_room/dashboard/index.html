@@ -4670,7 +4670,7 @@ async function launchTaskMeeting() {
   _tmEnterStage(task);
   _tmShowLoading();
   try {
-    const r=await fetch('/api/meeting/task',{method:'POST',headers:_scHeaders(),body:JSON.stringify({task,lang:tmLang})});
+    const r=await fetch('/api/task-meeting/start',{method:'POST',headers:_scHeaders(),body:JSON.stringify({task,lang:tmLang})});
     const d=await r.json();
     if(d.meeting_id){
       tmMeetingId=d.meeting_id;
@@ -5334,7 +5334,7 @@ async function openTMTranscript(meetingId,title) {
   body.innerHTML='<div style="text-align:center;padding:28px;font-size:11px;font-family:var(--mono);color:var(--text-3)">Loading transcript…</div>';
   _tmShowZone('transcript');
   try {
-    const d=await fetch(`/api/meeting/history/${encodeURIComponent(meetingId)}`).then(r=>r.json());
+    const d=await fetch(`/api/task-meeting/history/${encodeURIComponent(meetingId)}`).then(r=>r.json());
     const msgs=Array.isArray(d)?d:(d.turns||d.messages||[]);
     if(!msgs.length){
       body.innerHTML='<div style="padding:18px;font-size:11px;font-family:var(--mono);color:var(--text-3)">No messages in this meeting.</div>';
