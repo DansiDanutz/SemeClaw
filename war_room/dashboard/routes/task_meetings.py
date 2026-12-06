@@ -562,7 +562,7 @@ async def api_task_meeting(task: str = "", run_id: str = ""):
     Priority: task slug cache → run_id scan → on-the-fly generation.
     Always returns: {task, run_id, report_name, segments, title, cached}
     """
-    from meeting_skill import build_script
+    from war_room.dashboard.meeting_skill import build_script
 
     # 1. Look up by task slug
     if task:
