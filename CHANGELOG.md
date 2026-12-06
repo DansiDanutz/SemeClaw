@@ -6,6 +6,10 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Changed
 
+- Extracted the dashboard Task Meeting (live engine, script generation,
+  history, answer/comment, `/api/task-meeting*`) into
+  `war_room/dashboard/routes/task_meetings.py` (server.py breakup slice 8).
+  server.py at 3,207 lines (from 6,096 at the start of the breakup).
 - Extracted the live meeting surface (`/api/meeting/inject`, `GET /api/meeting`,
   `/api/meeting/say`, `/api/meeting/ai-respond`) into
   `war_room/dashboard/routes/meeting_live.py` (server.py breakup slice 7), and
@@ -26,6 +30,12 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Fixed
 
+- The dashboard's Task Meeting works again. `routes/meetings.py` had taken over
+  `POST /api/meeting/task` and `GET /api/meeting/history/{id}` for the Telegram
+  bridge with an engine that sends no live events, so the dashboard stage stayed
+  empty and history, Answer and Comment found nothing. The dashboard now starts
+  meetings at `POST /api/task-meeting/start` and reads them at
+  `GET /api/task-meeting/history/{id}`; Telegram keeps `/api/meeting/task`.
 - `/metrics` and the per-tenant cost endpoints now see every counter: server.py
   kept its own copy of the metrics registry and cost ledger, so questions asked,
   meetings finalized and webhooks fired never reached `/metrics`, and TTS usage
