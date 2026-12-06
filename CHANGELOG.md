@@ -6,6 +6,11 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Changed
 
+- Moved the Paperclip adapter routes (`/api/paperclip/agent-card`, `trigger`,
+  `agents`, `agent/{id}`) into `war_room/dashboard/routes/paperclip.py`
+  (server.py breakup slice 9), with a new test that locks their behaviour.
+  server.py at 2,982 lines (from 6,096 at the start of the breakup); no route
+  paths or behavior changed.
 - Extracted the dashboard Task Meeting (live engine, script generation,
   history, answer/comment, `/api/task-meeting*`) into
   `war_room/dashboard/routes/task_meetings.py` (server.py breakup slice 8).
