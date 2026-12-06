@@ -171,7 +171,7 @@ async def _build_meeting_mp3(name: str) -> Path | None:
     import subprocess
     import tempfile
 
-    from meeting_skill import build_script
+    from war_room.dashboard.meeting_skill import build_script
 
     srv = _srv()
     report_path = _find_report(name)
@@ -283,7 +283,7 @@ async def api_meeting_script(name: str, lang: str = "en", request: Request = Non
     """
     import asyncio
 
-    from meeting_skill import build_script
+    from war_room.dashboard.meeting_skill import build_script
 
     srv = _srv()
     path = _find_report(name)

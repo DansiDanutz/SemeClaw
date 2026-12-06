@@ -6,6 +6,12 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Changed
 
+- Moved the transcript exports (`/api/meetings/{name}/transcript.srt`,
+  `.html`) and the replay/backfill routes (`/api/meeting/{id}/replay`,
+  `/api/meeting/{id}/transcript`) into `war_room/dashboard/routes/transcripts.py`
+  (server.py breakup slice 13), with a new test for the exports and backfill.
+  server.py at 2,406 lines (from 6,096 at the start of the breakup); no route
+  paths or behavior changed.
 - Moved the meeting templates (`MEETING_TEMPLATES` and `/api/meeting/templates`,
   `/{id}`, `/{id}/use`) into `war_room/dashboard/routes/meeting_templates.py`
   (server.py breakup slice 12), with a new test that locks their behaviour.
@@ -51,6 +57,12 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Fixed
 
+- Meeting script, audio and transcript routes no longer answer 500 when the
+  server is started the production way (`uvicorn war_room.dashboard.server:app`
+  in the Docker image, or `semeclaw war-room`). They imported `meeting_skill`
+  by bare name, which only resolves when the dashboard folder is on the import
+  path; they now import `war_room.dashboard.meeting_skill`. A new test runs the
+  routes in a fresh interpreter without that folder on the path.
 - The dashboard's Task Meeting works again. `routes/meetings.py` had taken over
   `POST /api/meeting/task` and `GET /api/meeting/history/{id}` for the Telegram
   bridge with an engine that sends no live events, so the dashboard stage stayed
