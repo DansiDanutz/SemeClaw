@@ -6,6 +6,11 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Changed
 
+- Moved the tenant cost routes (`/api/tenants/{id}/costs`, `/api/tenants/costs`)
+  into `war_room/dashboard/routes/billing.py` next to the billing status they
+  share a ledger with (server.py breakup slice 18), with a new test that locks
+  their behaviour. server.py at 1,849 lines (from 6,096 at the start of the
+  breakup); no route paths or behavior changed.
 - Moved the pipeline-run routes (`/api/run`, `/api/demo/tasks`, `/api/logs`)
   and their background helpers into `war_room/dashboard/routes/runs.py`
   (server.py breakup slice 17), with a new test that locks their behaviour
