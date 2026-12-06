@@ -394,6 +394,7 @@ async def _version():
 # Stubs are in war_room/dashboard/routes/ — real extraction is TODO.
 # ---------------------------------------------------------------------------
 try:
+    from war_room.dashboard.routes import ad_slides as ad_slides_routes
     from war_room.dashboard.routes import (
         advertiser,
         agents,
@@ -447,6 +448,7 @@ try:
     app.include_router(builds_routes.router)
     app.include_router(skills_routes.router)
     app.include_router(runs_routes.router)
+    app.include_router(ad_slides_routes.router)
     app.include_router(fleet_routes.router)
     app.include_router(assistant_routes.router)
 except Exception as e:
@@ -504,7 +506,6 @@ SEMECLAW_INSTANCE_ID: str = os.environ.get("SEMECLAW_INSTANCE_ID", "") or _get_i
 # Subscription tier — free vs pro
 # ---------------------------------------------------------------------------
 import hmac as _hmac
-import random as _random
 
 # Comma-separated list of valid pro license keys, e.g. "key1,key2"
 _PRO_KEYS: set[str] = {k.strip() for k in os.environ.get("SEMECLAW_PRO_KEYS", "").split(",") if k.strip()}
@@ -1335,112 +1336,7 @@ async def _translate_script(segments: list[dict], lang: str) -> list[dict]:
 # Meeting Q&A (redirect / replan / finalize) — MOVED to routes/meeting_qa.py (slice 6).
 
 
-@app.get("/api/meeting/loading-slides")
-async def api_meeting_loading_slides(request: Request):
-    """Return randomised loading slides + tier info for the meeting room screen.
-
-    Free tier: 5 random slides + a signed watch token the client echoes back
-               to /api/meeting/script to prove it went through the ad flow.
-    Pro tier:  empty slides list, zero wait, no token required.
-
-    When SEMECLAW_ADS_URL is configured the request is proxied to the central
-    AdClaw server. Impressions are logged there atomically on fetch — no client
-    trust required, works even across open-source self-hosted forks.
-    """
-    tier = _get_tier(request)
-
-    if tier == "pro":
-        return JSONResponse({"tier": "pro", "wait_ms": 0, "slides": [], "token": None})
-
-    ip = (
-        (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "unknown"))
-        .split(",")[0]
-        .strip()
-    )
-
-    # --- AdClaw proxy path ---
-    if SEMECLAW_ADS_URL:
-        try:
-            async with httpx.AsyncClient(timeout=4.0) as _c:
-                _r = await _c.get(
-                    f"{SEMECLAW_ADS_URL}/api/slides/next",
-                    params={
-                        "instance_id": SEMECLAW_INSTANCE_ID,
-                        "ip_hash": _hash_ip(ip),
-                        "tenant_id": SEMECLAW_TENANT_ID,
-                    },
-                )
-                if _r.status_code == 200:
-                    data = _r.json()
-                    data.setdefault("wait_ms", FREE_TIER_WAIT_SECONDS * 1000)
-                    data.setdefault("tier", "free")
-                    return JSONResponse(data)
-        except Exception as _ads_err:
-            logger.warning("AdClaw proxy failed, falling back to local slides: %s", _ads_err)
-
-    # --- In-process AdClaw fallback (when no external AdClaw URL is set) ---
-    if _adclaw_get_next_slide:
-        try:
-            return await _adclaw_get_next_slide(
-                instance_id=SEMECLAW_INSTANCE_ID,
-                ip_hash=_hash_ip(ip),
-                tenant_id=SEMECLAW_TENANT_ID,
-                count=5,
-            )
-        except Exception as _adclaw_err:
-            logger.warning("In-process AdClaw serving failed, falling back to local slides: %s", _adclaw_err)
-
-    # --- Local fallback (always available, no impression tracking) ---
-    all_slides = _load_slides()
-    count = min(5, len(all_slides))
-    slides = _random.sample(all_slides, count) if len(all_slides) >= count else list(all_slides)
-    token = _issue_watch_token_v2(ip)
-
-    return JSONResponse(
-        {
-            "tier": "free",
-            "wait_ms": FREE_TIER_WAIT_SECONDS * 1000,
-            "slides": slides,
-            "token": token,
-        }
-    )
-
-
-@app.post("/api/spotlight/impression")
-async def api_spotlight_impression(request: Request):
-    """Log a Sponsored Spotlight impression for billing (1 credit = 1 view).
-    Proxies to AdClaw if SEMECLAW_ADS_URL configured, else local logging."""
-    try:
-        body = await request.json()
-    except Exception:
-        return JSONResponse({"error": "invalid json"}, status_code=400)
-
-    ad_id = body.get("ad_id", "unknown")
-    slide_count = body.get("slide_count", 0)
-    ip = (
-        ((request.headers.get("x-forwarded-for") or "") or (request.client.host if request.client else "unknown"))
-        .split(",")[0]
-        .strip()
-    )
-
-    if SEMECLAW_ADS_URL:
-        try:
-            async with httpx.AsyncClient(timeout=4.0) as _c:
-                await _c.post(
-                    f"{SEMECLAW_ADS_URL}/api/impressions/log",
-                    json={
-                        "ad_id": ad_id,
-                        "instance_id": SEMECLAW_INSTANCE_ID,
-                        "ip_hash": _hash_ip(ip),
-                        "slide_count": slide_count,
-                    },
-                )
-        except Exception as _e:
-            logger.warning("AdClaw impression proxy failed (non-fatal): %s", _e)
-    else:
-        logger.info("Spotlight impression: ad=%s slides=%s ip_hash=%s", ad_id, slide_count, _hash_ip(ip))
-
-    return JSONResponse({"ok": True})
+# Ad slides (/api/meeting/loading-slides, /api/spotlight/impression) — MOVED to routes/ad_slides.py (slice 19).
 
 
 # ---------------------------------------------------------------------------
