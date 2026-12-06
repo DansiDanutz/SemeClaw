@@ -94,6 +94,11 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Fixed
 
+- The meeting loading screen no longer gets a 503 on installs without Supabase
+  or an external ads server. The in-process AdClaw answers 503 (rather than
+  raising) when Supabase is not configured, and `/api/meeting/loading-slides`
+  only fell back to the local slides on an exception; it now also falls back
+  when AdClaw's answer is not a 200.
 - Meeting script, audio and transcript routes no longer answer 500 when the
   server is started the production way (`uvicorn war_room.dashboard.server:app`
   in the Docker image, or `semeclaw war-room`). They imported `meeting_skill`

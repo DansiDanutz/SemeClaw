@@ -2,8 +2,9 @@
 
 import sys
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
+from fastapi.responses import JSONResponse
 from starlette.testclient import TestClient
 
 ROOT = Path(__file__).parent.parent.parent
@@ -36,6 +37,27 @@ def test_loading_slides_free_and_pro():
 
         pro = c.get("/api/meeting/loading-slides", headers={"x-semeclaw-license": "pro-key"}).json()
         assert pro == {"tier": "pro", "wait_ms": 0, "slides": [], "token": None}
+
+
+def test_loading_slides_falls_back_when_in_process_adclaw_is_unavailable():
+    """AdClaw without Supabase answers 503 instead of raising; the loading screen
+    must still get the local slides rather than an error."""
+    p = _base()
+    unavailable = AsyncMock(return_value=JSONResponse({"error": "unavailable"}, status_code=503))
+    with p[0], p[1], p[2], p[3], p[4], p[5], patch.object(server, "_adclaw_get_next_slide", unavailable):
+        r = TestClient(server.app).get("/api/meeting/loading-slides")
+    unavailable.assert_awaited_once()
+    assert r.status_code == 200
+    body = r.json()
+    assert body["tier"] == "free" and len(body["slides"]) == 5 and body["token"]
+
+
+def test_loading_slides_uses_in_process_adclaw_when_it_answers():
+    served = {"slides": [{"id": "ad-1"}], "token": "t", "wait_ms": 8000, "tier": "free"}
+    p = _base()
+    ok = AsyncMock(return_value=JSONResponse(served))
+    with p[0], p[1], p[2], p[3], p[4], p[5], patch.object(server, "_adclaw_get_next_slide", ok):
+        assert TestClient(server.app).get("/api/meeting/loading-slides").json() == served
 
 
 def test_spotlight_impression():
