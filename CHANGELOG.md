@@ -6,6 +6,13 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Changed
 
+- Moved the last inline routes, the dashboard pages and state (`/`, `/agents`,
+  `/tasks`, `/version`, `/api/state`, `/api/stats`), into
+  `war_room/dashboard/routes/pages.py` (server.py breakup slice 20), with a new
+  test that locks their behaviour. This completes the server.py breakup:
+  server.py (1,663 lines, from 6,096) now holds app assembly, middleware,
+  shared helpers and the `/ws` WebSocket; every HTTP route lives in
+  `war_room/dashboard/routes/`. No route paths or behavior changed.
 - Moved the loading-screen ad slides and Spotlight impression routes
   (`/api/meeting/loading-slides`, `/api/spotlight/impression`) into
   `war_room/dashboard/routes/ad_slides.py` (server.py breakup slice 19), with a
