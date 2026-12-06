@@ -6,6 +6,12 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Changed
 
+- Extracted the live meeting surface (`/api/meeting/inject`, `GET /api/meeting`,
+  `/api/meeting/say`, `/api/meeting/ai-respond`) into
+  `war_room/dashboard/routes/meeting_live.py` (server.py breakup slice 7), and
+  dropped ~85 lines of commented-out embed routes already served by
+  `routes/embed.py`. server.py at 3,820 lines (from 6,096 at the start of the
+  breakup); no route paths or behavior changed.
 - Extracted the meeting Q&A surface (`/api/meeting/redirect`, `replan`,
   `finalize`) into `war_room/dashboard/routes/meeting_qa.py` (server.py
   breakup slice 6). server.py at 4,210 lines (from 6,096 at the start of the
