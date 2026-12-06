@@ -6,6 +6,11 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Changed
 
+- Moved the meeting templates (`MEETING_TEMPLATES` and `/api/meeting/templates`,
+  `/{id}`, `/{id}/use`) into `war_room/dashboard/routes/meeting_templates.py`
+  (server.py breakup slice 12), with a new test that locks their behaviour.
+  server.py at 2,606 lines (from 6,096 at the start of the breakup); no route
+  paths or behavior changed.
 - Moved the dead-letter-queue admin routes (`/api/admin/dlq`, `/{name}`,
   `/{name}/drain`) into `war_room/dashboard/routes/dlq_admin.py` (server.py
   breakup slice 11). `_DLQ_REGISTRY` stays in server.py. server.py at 2,765
