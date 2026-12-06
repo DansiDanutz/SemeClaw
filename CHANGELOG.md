@@ -6,6 +6,11 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Changed
 
+- Moved the agent skill registry routes (`/api/agents/skills`, `/{skill_id}`,
+  `/api/meeting/agents`) into `war_room/dashboard/routes/skills.py` (server.py
+  breakup slice 15), with a new test that locks their behaviour. server.py at
+  2,136 lines (from 6,096 at the start of the breakup); no route paths or
+  behavior changed.
 - Moved Meeting Execute and builds (`/api/meeting/execute`,
   `/build/{slug}/{file}`, `/api/meeting/builds`) into
   `war_room/dashboard/routes/builds.py` (server.py breakup slice 14), with a
