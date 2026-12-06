@@ -1125,7 +1125,7 @@ def _save_shares(shares: dict) -> None:
 # One metrics registry and one cost ledger, shared with the extracted routers
 # and read by /metrics and /api/billing/status (routes/billing.py).
 from war_room.dashboard.routes.deps import (  # noqa: E402
-    _COST_LEDGER,
+    _COST_LEDGER,  # noqa: F401  (re-exported: server._COST_LEDGER is the shared ledger)
     _METRICS,  # noqa: F401
     _bump,
     _cost_bump,  # noqa: F401
@@ -1139,45 +1139,7 @@ from war_room.dashboard.routes.deps import (  # noqa: E402
 # Meeting templates — MOVED to routes/meeting_templates.py (slice 12).
 
 
-# --- Cost ledger (shared registry in routes/deps.py) -----------------------
-@app.get("/api/tenants/{tenant_id}/costs")
-async def api_tenant_costs(tenant_id: str):
-    """Per-tenant usage counters. Useful for metered billing upstream."""
-    usage = _COST_LEDGER.get(tenant_id, {})
-    # Approximate USD cost hints (adjust to your pricing):
-    #   ElevenLabs Flash v2.5  ≈ $5 per 1M chars
-    #   Gemini 2.5 Flash       ≈ $0.30 per 1M input tokens
-    tts_chars = usage.get("tts_chars", 0)
-    llm_tokens = usage.get("llm_tokens", 0)
-    approx_cents = int((tts_chars / 1_000_000 * 500) + (llm_tokens / 1_000_000 * 30))
-    return JSONResponse(
-        {
-            "tenant_id": tenant_id,
-            "usage": usage,
-            "approx_cost_cents": approx_cents,
-            "pricing_notes": {
-                "tts_chars_per_dollar": 200_000,
-                "llm_tokens_per_dollar": 3_333_333,
-            },
-        }
-    )
-
-
-@app.get("/api/tenants/costs")
-async def api_tenants_costs_all():
-    """List cost snapshots for every known tenant."""
-    out = []
-    for t, usage in _COST_LEDGER.items():
-        tts_chars = usage.get("tts_chars", 0)
-        llm_tokens = usage.get("llm_tokens", 0)
-        out.append(
-            {
-                "tenant_id": t,
-                "usage": usage,
-                "approx_cost_cents": int((tts_chars / 1_000_000 * 500) + (llm_tokens / 1_000_000 * 30)),
-            }
-        )
-    return JSONResponse(sorted(out, key=lambda x: x["approx_cost_cents"], reverse=True))
+# Tenant cost routes (/api/tenants/{id}/costs, /api/tenants/costs) — MOVED to routes/billing.py (slice 18).
 
 
 # ---------------------------------------------------------------------------
