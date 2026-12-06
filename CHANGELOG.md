@@ -6,6 +6,10 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Changed
 
+- Extracted the meeting Q&A surface (`/api/meeting/redirect`, `replan`,
+  `finalize`) into `war_room/dashboard/routes/meeting_qa.py` (server.py
+  breakup slice 6). server.py at 4,210 lines (from 6,096 at the start of the
+  breakup); no route paths or behavior changed.
 - Extracted the meeting media surface (`/api/meeting/script`, `audio`, `list`,
   `pin`, `unpin`) plus the shared retention/audio-cache helpers
   (`_find_report`, `_prune_old`, `_build_meeting_mp3`, the meeting/report
@@ -16,6 +20,11 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Fixed
 
+- `/metrics` and the per-tenant cost endpoints now see every counter: server.py
+  kept its own copy of the metrics registry and cost ledger, so questions asked,
+  meetings finalized and webhooks fired never reached `/metrics`, and TTS usage
+  recorded by the voice routes (since 0.10.52) never reached
+  `/api/tenants/{id}/costs`. There is now a single shared registry.
 - Extracted routers now honor the `WAR_ROOM_DIR` data-dir override like
   `server.py` does (they previously read the package tree), while bundled
   resources and version metadata stay on the checkout root.
