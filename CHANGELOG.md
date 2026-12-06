@@ -6,6 +6,11 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Changed
 
+- Moved the dead-letter-queue admin routes (`/api/admin/dlq`, `/{name}`,
+  `/{name}/drain`) into `war_room/dashboard/routes/dlq_admin.py` (server.py
+  breakup slice 11). `_DLQ_REGISTRY` stays in server.py. server.py at 2,765
+  lines (from 6,096 at the start of the breakup); no route paths or behavior
+  changed.
 - Moved the webhook, live-event and share-link routes (`/api/events`,
   `/api/webhooks`, `DELETE /api/webhooks/{id}`, `/api/meetings/{name}/share`,
   `/share/{token}`) into `war_room/dashboard/routes/webhooks.py` (server.py
