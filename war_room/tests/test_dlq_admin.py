@@ -76,3 +76,10 @@ def test_dlq_requires_api_key_set() -> None:
     c = TestClient(srv.app)
     r = c.get("/api/admin/dlq")
     assert r.status_code == 503
+
+
+def test_dlq_routes_are_served_by_the_dlq_admin_router() -> None:
+    from war_room.dashboard.routes import dlq_admin
+
+    owned = {r.path for r in dlq_admin.router.routes}
+    assert {"/api/admin/dlq", "/api/admin/dlq/{name}", "/api/admin/dlq/{name}/drain"} <= owned
