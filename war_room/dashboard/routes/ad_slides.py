@@ -71,11 +71,18 @@ async def api_meeting_loading_slides(request: Request):
     # --- In-process AdClaw fallback (when no external AdClaw URL is set) ---
     if _srv()._adclaw_get_next_slide:
         try:
-            return await _srv()._adclaw_get_next_slide(
+            served = await _srv()._adclaw_get_next_slide(
                 instance_id=_srv().SEMECLAW_INSTANCE_ID,
                 ip_hash=_srv()._hash_ip(ip),
                 tenant_id=_srv().SEMECLAW_TENANT_ID,
                 count=5,
+            )
+            # AdClaw answers 503 (rather than raising) when Supabase is not
+            # configured; use its answer only when it actually served slides.
+            if getattr(served, "status_code", 200) == 200:
+                return served
+            logger.warning(
+                "In-process AdClaw answered %s, falling back to local slides", getattr(served, "status_code", "?")
             )
         except Exception as _adclaw_err:
             logger.warning("In-process AdClaw serving failed, falling back to local slides: %s", _adclaw_err)
