@@ -6,6 +6,11 @@ All notable changes to SemeClaw will be documented in this file.
 
 ### Changed
 
+- Moved Meeting Execute and builds (`/api/meeting/execute`,
+  `/build/{slug}/{file}`, `/api/meeting/builds`) into
+  `war_room/dashboard/routes/builds.py` (server.py breakup slice 14), with a
+  new test that locks their behaviour. server.py at 2,254 lines (from 6,096 at
+  the start of the breakup); no route paths or behavior changed.
 - Moved the transcript exports (`/api/meetings/{name}/transcript.srt`,
   `.html`) and the replay/backfill routes (`/api/meeting/{id}/replay`,
   `/api/meeting/{id}/transcript`) into `war_room/dashboard/routes/transcripts.py`
