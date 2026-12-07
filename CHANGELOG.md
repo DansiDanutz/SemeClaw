@@ -2,7 +2,7 @@
 
 All notable changes to SemeClaw will be documented in this file.
 
-## [Unreleased]
+## [0.10.54] - 2026-12-07
 
 ### Changed
 
