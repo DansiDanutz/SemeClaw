@@ -1,13 +1,13 @@
 {
   "id": "semeclaw",
   "name": "SemeClaw",
-  "version": "0.10.53",
+  "version": "0.10.54",
   "channel": "stable",
-  "released_at": "2026-09-30T06:15:31Z",
-  "download_url": "https://github.com/DansiDanutz/SemeClaw/archive/refs/tags/v0.10.53.zip",
-  "docker_image": "ghcr.io/dansidanutz/semeclaw:0.10.53",
+  "released_at": "2026-12-07T06:13:14Z",
+  "download_url": "https://github.com/DansiDanutz/SemeClaw/archive/refs/tags/v0.10.54.zip",
+  "docker_image": "ghcr.io/dansidanutz/semeclaw:0.10.54",
   "checksums": {
-    "sha256": "bf680318bfdfbb079099f17fa76eb9c9df263b1131ccd45f6eca428072391cb9"
+    "sha256": "327b6a5dfbe49d10cf02bc62ac493ebf4d26ea5c281d0156ee0c3e40e12098dd"
   },
   "changelog_url": "https://github.com/DansiDanutz/SemeClaw/blob/main/CHANGELOG.md",
   "assets": {
